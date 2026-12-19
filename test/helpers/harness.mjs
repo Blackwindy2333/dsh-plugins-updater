@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -146,6 +146,11 @@ export async function createHarness(PluginsUpdater, input = {}) {
   process.env.DSH_HOME = home
   const manager = input.manager ?? new FakeManager(input.bundles ?? [])
   const ctx = createContext(manager)
+  if (typeof input.gitRunner === 'function') ctx.services.set('pluginsUpdaterGitRunner', input.gitRunner)
+  if (input.settings) {
+    await mkdir(join(home, 'plugins-updater'), { recursive: true })
+    await writeFile(join(home, 'plugins-updater', 'settings.json'), JSON.stringify(input.settings), 'utf8')
+  }
   manager.emit = (event, payload) => ctx.emit(event, payload)
   if (input.startup !== true) {
     globalThis[STARTUP_MARKER] = { started: true }
