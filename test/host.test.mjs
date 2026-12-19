@@ -80,6 +80,29 @@ test('version-check progress counts only installed bundles, not registry catalog
   }
 })
 
+test('disposing while waiting for build approval stops the rest of the batch', async () => {
+  const manager = new FakeManager([bundle('alpha'), bundle('beta')])
+  manager.updateHook = (name) => name === 'alpha'
+    ? { application: 'failed', pendingBuilds: ['native-build'] }
+    : { application: 'applied', to: '1.1.0' }
+  const h = await startedHarness([...manager.bundles.values()], { manager })
+  try {
+    await h.service.updateAll()
+    await waitFor(() => h.service.pusnapshot().pendingApproval, 'waiting for approval before disposal')
+    h.ctx.dispose()
+    await waitFor(() => h.service.pusnapshot().job.status !== 'running', 'disposed job finish')
+    const snapshot = h.service.pusnapshot()
+    assert.equal(snapshot.job.status, 'cancelled')
+    assert.equal(jobItem(snapshot, 'alpha').status, 'cancelled')
+    assert.equal(jobItem(snapshot, 'beta').status, 'cancelled')
+    assert.match(jobItem(snapshot, 'beta').message, /更新器已卸载或重新加载/)
+    assert.deepEqual(callsOf(manager, 'updateBundle').map((call) => call.name), ['alpha'],
+      'the old disposed instance must not schedule beta')
+  } finally {
+    await h.cleanup()
+  }
+})
+
 test('updateAll updates sequential items with real-time phases and stops after restart-required', async () => {
   const manager = new FakeManager([bundle('alpha'), bundle('beta'), bundle('gamma')])
   let alphaStarted
@@ -188,6 +211,19 @@ test('install preflight accepts only bundles and aggregates refusals', async () 
     await assert.rejects(() => h.service.inspectSpecs({ specs: ['x'.repeat(513)] }), /不能超过 512/)
     await assert.rejects(() => h.service.installBundle({ specs: ['tool', 'broken'] }), /安装前预检未通过/)
     assert.equal(h.service.pusnapshot().job, null)
+
+    // A refused preflight entry stays in the batch as skipped, so the summary
+    // must not pretend that every item succeeded.
+    await h.service.installBundle({ specs: ['tool', 'good'] })
+    await waitFor(() => h.service.pusnapshot().job && h.service.pusnapshot().job.status !== 'running', 'mixed preflight finish')
+    const mixed = await h.service.snapshot()
+    assert.equal(mixed.job.status, 'completed')
+    assert.equal(jobItem(mixed, 'tool').status, 'skipped')
+    assert.match(jobItem(mixed, 'tool').message, /安装前预检未通过/)
+    assert.equal(jobItem(mixed, 'good').status, 'succeeded')
+    assert.deepEqual(mixed.job.summary, {
+      total: 2, succeeded: 1, failed: 0, restartRequired: 0, skipped: 1, cancelled: 0,
+    })
   } finally {
     await h.cleanup()
   }
@@ -262,11 +298,17 @@ function resolvedWait() {
   return { until }
 }
 
-test('build approval accumulates across retries and skipping never calls native install', async () => {
+test('build approval retries pass only new names each round and skipping never calls native install', async () => {
   const manager = new FakeManager()
   const installs = []
+  const alreadyApproved = new Set()
   manager.installHook = (spec, options) => {
     installs.push(options)
+    // Match native approveBuilds(): a name is accepted only while undecided.
+    if ((options.approvedBuilds ?? []).some((name) => alreadyApproved.has(name))) {
+      throw new Error('stale-approval')
+    }
+    for (const name of options.approvedBuilds ?? []) alreadyApproved.add(name)
     if (installs.length === 1) return { application: 'failed', pendingBuilds: ['a'] }
     if (installs.length === 2) return { application: 'failed', pendingBuilds: ['b'] }
     return { application: 'applied', version: '2.0.0' }
@@ -281,8 +323,9 @@ test('build approval accumulates across retries and skipping never calls native 
     approval = h.service.pusnapshot().pendingApproval
     await h.service.approveBuilds({ itemId: approval.itemId, builds: ['b'] })
     await waitFor(() => h.service.pusnapshot().job.status !== 'running', 'accumulated approval finish')
-    assert.deepEqual(installs.map((options) => options.approvedBuilds ?? []), [[], ['a'], ['a', 'b']])
+    assert.deepEqual(installs.map((options) => options.approvedBuilds ?? []), [[], ['a'], ['b']])
     assert.equal(h.service.pusnapshot().job.items[0].status, 'succeeded')
+    assert.deepEqual(jobItem(h.service.pusnapshot(), 'good').approvedBuilds, ['a', 'b'], 'the display still lists both approvals')
 
     const secondManager = new FakeManager()
     secondManager.installHook = () => ({ application: 'failed', pendingBuilds: ['native-build'] })
@@ -439,6 +482,38 @@ test('checkAll and channel changes update snapshots and persist preference', asy
     const explicit = await h.service.checkAll()
     assert.equal(explicit.check.status, 'done')
     assert.equal(explicit.rows[0].check.targetVersion, '1.5.0-beta.1')
+  } finally {
+    await h.cleanup()
+  }
+})
+
+test('checked versions and notice entries expire after an external update or source change', async () => {
+  const manager = new FakeManager([bundle('alpha'), bundle('beta')])
+  const h = await startedHarness([...manager.bundles.values()], { manager })
+  try {
+    let snap = await h.service.snapshot()
+    assert.equal(snap.updatesCount, 2)
+    assert.deepEqual(snap.notice.names, ['alpha', 'beta'])
+
+    // The user updated alpha from the official page. The registry check still
+    // remembers 1.0.0, so it must no longer look actionable after a refresh.
+    manager.bundles.get('alpha').version = '1.1.0'
+    snap = await h.service.refresh()
+    assert.equal(snap.rows.find((row) => row.name === 'alpha').check.status, 'unchecked')
+    assert.equal(snap.rows.find((row) => row.name === 'alpha').canUpdate, false)
+    assert.equal(snap.updatesCount, 1)
+    assert.deepEqual(snap.notice.names, ['beta'])
+    assert.equal(snap.notice.foundCount, 1)
+    await assert.rejects(() => h.service.update({ name: 'alpha', targetVersion: '1.1.0' }), /当前不可更新/)
+
+    // Moving the last target to a Git source makes its registry check stale.
+    manager.bundles.get('beta').update = 'git'
+    snap = await h.service.refresh()
+    assert.equal(snap.updatesCount, 0)
+    assert.equal(snap.notice.visible, false)
+    assert.equal(snap.notice.foundCount, 0)
+    assert.deepEqual(snap.notice.names, [])
+    await assert.rejects(() => h.service.updateAll(), /当前没有可自动更新的组合包/)
   } finally {
     await h.cleanup()
   }
