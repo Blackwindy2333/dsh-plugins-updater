@@ -39,6 +39,7 @@
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "scripts": {
@@ -54,4 +55,3 @@
     }
   }
 }
-
