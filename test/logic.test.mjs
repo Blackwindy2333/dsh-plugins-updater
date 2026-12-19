@@ -142,6 +142,8 @@ test('projectRows lists manageable shipped official bundles using native Install
   assert.equal(rows[0].toggleable, true)
   assert.equal(rows[0].removable, false)
   assert.equal(rows[0].canUpdate, false)
+  assert.equal(rows[0].check.status, 'shipped', 'shipped built-ins should explain why they are not registry-checked')
+  assert.match(rows[0].check.message, /随 DSH 提供/)
   assert.equal(rows[1].toggleable, true, 'DSH may still target a hidden official bundle directly; the list controls visibility')
   assert.equal(rows[2].toggleable, true)
   assert.equal(rows[3].toggleable, false)
