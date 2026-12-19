@@ -8,6 +8,7 @@ import {
   chooseCandidate,
   describeMutationResult,
   evaluateVersionList,
+  isShippedBundle,
   pendingBuildsOf,
   projectRows,
   updatableRows,
@@ -139,6 +140,11 @@ test('projectRows lists manageable shipped official bundles using native Install
     ['broken-dependency', true],
   ])
   assert.equal(rows[0].installed, false)
+  assert.equal(rows[0].shipped, true)
+  assert.equal(rows[4].shipped, false)
+  assert.equal(isShippedBundle(shipped), true)
+  assert.equal(isShippedBundle(bundle('official-dependency', { official: true })), false)
+  assert.equal(isShippedBundle(bundle('ordinary-dependency')), false)
   assert.equal(rows[0].toggleable, true)
   assert.equal(rows[0].removable, false)
   assert.equal(rows[0].canUpdate, false)
