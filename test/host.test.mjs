@@ -44,6 +44,42 @@ test('startup checks run once per process, cover self, and keep self non-mutatin
   }
 })
 
+test('version-check progress counts only installed bundles, not registry catalog entries', async () => {
+  const manager = new FakeManager([
+    bundle('alpha'),
+    bundle('catalog-one', { installed: false }),
+    bundle('catalog-two', { installed: false }),
+  ])
+  const gate = deferred()
+  const started = deferred()
+  const baseListVersions = manager.listVersions.bind(manager)
+  manager.listVersions = async (name, options) => {
+    if (name === 'alpha') {
+      started.resolve()
+      await gate.promise
+    }
+    return baseListVersions(name, options)
+  }
+  const h = await createHarness(PluginsUpdater, { manager })
+  try {
+    const pending = h.service.checkAll()
+    await started.promise
+    const during = h.service.pusnapshot()
+    assert.equal(during.check.status, 'checking')
+    assert.equal(during.check.total, 1, 'the catalog is not part of the progress denominator')
+    assert.equal(during.check.completed, 0)
+    gate.resolve()
+    await pending
+    const done = h.service.pusnapshot()
+    assert.equal(done.check.status, 'done')
+    assert.equal(done.check.completed, 1)
+    assert.equal(done.check.total, 1)
+    assert.deepEqual(callsOf(manager, 'listVersions').map((call) => call.name), ['alpha'])
+  } finally {
+    await h.cleanup()
+  }
+})
+
 test('updateAll updates sequential items with real-time phases and stops after restart-required', async () => {
   const manager = new FakeManager([bundle('alpha'), bundle('beta'), bundle('gamma')])
   let alphaStarted
