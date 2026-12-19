@@ -184,4 +184,4 @@ npm run check
 
 ## 许可证
 
-本项目基于 GNU General Public License v3.0 授权，完整条款见 [`LICENSE`](./LICENSE)。
+本项目基于 GNU General Public License v3.0（SPDX：`GPL-3.0-only`）授权，完整条款见 [`LICENSE`](./LICENSE)。

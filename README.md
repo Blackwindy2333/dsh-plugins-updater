@@ -186,4 +186,4 @@ Bug reports and pull requests are welcome in the [dsh-plugins-updater repository
 
 ## License
 
-This project is licensed under the GNU General Public License v3.0. See [`LICENSE`](./LICENSE) for the full text.
+This project is licensed under the GNU General Public License v3.0 only (SPDX: `GPL-3.0-only`). See [`LICENSE`](./LICENSE) for the full text.

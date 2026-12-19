@@ -5,7 +5,7 @@
   "type": "module",
   "main": "lib/index.js",
   "icon": "icon.svg",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "author": "dsh-plugins-updater contributors",
   "keywords": [
     "deepseek-harness",

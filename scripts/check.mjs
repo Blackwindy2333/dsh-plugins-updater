@@ -35,6 +35,9 @@ if (packageJson) {
     if (!packageJson[field]) fail(`package.json: missing ${field}`)
   }
   if (packageJson.type !== 'module') fail('package.json: type must be module')
+  if (packageJson.license !== 'GPL-3.0-only') {
+    fail('package.json: license must be GPL-3.0-only to match LICENSE')
+  }
   if (!packageJson.dsh?.bundle?.patch) fail('package.json: dsh.bundle.patch is required')
   if (!packageJson.dsh?.client) fail('package.json: dsh.client is required')
   for (const [name, target] of Object.entries(packageJson.exports ?? {})) {
@@ -81,6 +84,10 @@ if (locales.length > 0) {
 }
 for (const required of ['cordis.patch.yml', 'README.md', 'LICENSE', 'icon.svg', 'lib/index.js', 'lib/client.js']) {
   if (!existsSync(join(root, required))) fail(`missing required project file: ${required}`)
+}
+const licenseText = readFileSync(join(root, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n')
+if (!licenseText.startsWith('GNU GENERAL PUBLIC LICENSE\n') || !licenseText.includes('Version 3, 29 June 2007')) {
+  fail('LICENSE: expected the GNU General Public License v3 text')
 }
 
 if (problems.length > 0) {
