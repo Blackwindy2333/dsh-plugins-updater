@@ -395,6 +395,36 @@ test('batch disable/enable and remove use native APIs, skip no-ops, and reject p
   }
 })
 
+test('shipped official bundles are listed and batch-toggleable but stay non-removable and non-updatable', async () => {
+  const manager = new FakeManager([
+    bundle('shipped', {
+      installed: false, official: true, availability: 'installation', removable: false,
+      enabled: false, update: undefined, listedByDefault: undefined,
+    }),
+    bundle('dependency'),
+  ])
+  const h = await createHarness(PluginsUpdater, { manager })
+  try {
+    let snap = await h.service.snapshot()
+    const shipped = snap.rows.find((row) => row.name === 'shipped')
+    assert.equal(shipped.listed, true)
+    assert.equal(shipped.installed, false)
+    assert.equal(shipped.toggleable, true)
+    assert.equal(shipped.removable, false)
+    assert.equal(shipped.canUpdate, false)
+
+    await h.service.setEnabled({ names: ['shipped'], enabled: true })
+    await waitFor(() => h.service.pusnapshot().job && h.service.pusnapshot().job.status !== 'running', 'built-in enable')
+    snap = await h.service.snapshot()
+    assert.equal(jobItem(snap, 'shipped').status, 'succeeded')
+    assert.equal(snap.rows.find((row) => row.name === 'shipped').enabled, true)
+    assert.deepEqual(callsOf(manager, 'setBundleEnabled'), [{ method: 'setBundleEnabled', name: 'shipped', enabled: true }])
+    await assert.rejects(() => h.service.removeBundle({ names: ['shipped'] }), /不可删除/)
+  } finally {
+    await h.cleanup()
+  }
+})
+
 test('cancel stops queued work and reports native too-late responses', async () => {
   const manager = new FakeManager([bundle('alpha'), bundle('beta')])
   let started

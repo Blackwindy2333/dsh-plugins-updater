@@ -102,6 +102,49 @@ test('capability predicates require native provenance and installed files', () =
   assert.equal(canRemove({ ...active, availability: 'missing' }), false)
   assert.equal(canToggle({ ...active, readOnlyReason: 'protected' }), false)
   assert.equal(canToggle({ ...active, installed: false }), false)
+  const shippedOfficial = {
+    ...active, installed: false, official: true, availability: 'installation', removable: false,
+  }
+  assert.equal(canToggle(shippedOfficial), true, 'shipped official bundles are toggleable through the native manager')
+  assert.equal(canToggle({ ...shippedOfficial, availability: 'missing' }), false)
+  assert.equal(canToggle({ ...shippedOfficial, readOnlyReason: 'management-required' }), false)
+})
+
+test('projectRows lists manageable shipped official bundles using native Installed page semantics', () => {
+  const shipped = {
+    ...bundle('shipped', {
+      installed: false, official: true, availability: 'installation', removable: false,
+      enabled: false, update: undefined, listedByDefault: undefined,
+    }),
+  }
+  const hidden = bundle('hidden', {
+    installed: false, official: true, availability: 'installation', removable: false,
+    enabled: false, update: undefined, listedByDefault: false, rows: [],
+  })
+  const running = bundle('running', {
+    installed: false, official: true, availability: 'installation', removable: false,
+    enabled: false, update: undefined, listedByDefault: false, rows: [{ enabled: true }],
+  })
+  const catalog = bundle('catalog', {
+    installed: false, official: true, availability: 'missing', removable: false,
+    enabled: false, update: undefined, listedByDefault: true,
+  })
+  const brokenDependency = bundle('broken-dependency', { availability: 'missing', update: undefined })
+  const rows = projectRows([shipped, hidden, running, catalog, brokenDependency], {}, null)
+  assert.deepEqual(rows.map((row) => [row.name, row.listed]), [
+    ['shipped', true],
+    ['hidden', false],
+    ['running', true],
+    ['catalog', false],
+    ['broken-dependency', true],
+  ])
+  assert.equal(rows[0].installed, false)
+  assert.equal(rows[0].toggleable, true)
+  assert.equal(rows[0].removable, false)
+  assert.equal(rows[0].canUpdate, false)
+  assert.equal(rows[1].toggleable, true, 'DSH may still target a hidden official bundle directly; the list controls visibility')
+  assert.equal(rows[2].toggleable, true)
+  assert.equal(rows[3].toggleable, false)
 })
 
 test('projectRows merges check state and the live job into stable row data', () => {
