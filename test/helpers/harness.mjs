@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export const STARTUP_MARKER = Symbol.for('dsh-plugins-updater.startup-checked')
+export const STARTUP_MARKER = Symbol.for('dsh-pluginupdate-helper.startup-checked')
 
 export function bundle(name, overrides = {}) {
   return {

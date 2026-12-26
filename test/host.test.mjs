@@ -13,16 +13,16 @@ async function startedHarness(bundles, input = {}) {
 }
 
 test('startup checks run once per process, cover self, and keep self non-mutating', async () => {
-  const manager = new FakeManager([bundle('alpha'), bundle('dsh-plugins-updater', { update: 'registry', removable: false })])
+  const manager = new FakeManager([bundle('alpha'), bundle('dsh-pluginupdate-helper', { update: 'registry', removable: false })])
   const h = await startedHarness([...manager.bundles.values()], { manager })
   try {
     const first = await h.service.snapshot()
     assert.equal(first.check.status, 'done')
     assert.equal(first.startup.status, 'done')
     assert.equal(first.rows.find((row) => row.name === 'alpha').canUpdate, true)
-    assert.equal(first.rows.find((row) => row.name === 'dsh-plugins-updater').self, true)
-    assert.equal(first.rows.find((row) => row.name === 'dsh-plugins-updater').canUpdate, false)
-    assert.equal(first.rows.find((row) => row.name === 'dsh-plugins-updater').check.status, 'update-available')
+    assert.equal(first.rows.find((row) => row.name === 'dsh-pluginupdate-helper').self, true)
+    assert.equal(first.rows.find((row) => row.name === 'dsh-pluginupdate-helper').canUpdate, false)
+    assert.equal(first.rows.find((row) => row.name === 'dsh-pluginupdate-helper').check.status, 'update-available')
     assert.equal(first.updatesCount, 1)
     assert.deepEqual(first.notice.names, ['alpha'])
     assert.equal(first.notice.foundCount, 2)
@@ -30,7 +30,7 @@ test('startup checks run once per process, cover self, and keep self non-mutatin
     assert.equal(first.notice.visible, true)
     assert.equal(first.check.completed, first.check.total)
     assert.equal(callsOf(manager, 'listVersions').length, 2)
-    await assert.rejects(() => h.service.update({ name: 'dsh-plugins-updater', targetVersion: '1.1.0' }), /不会通过自身/)
+    await assert.rejects(() => h.service.update({ name: 'dsh-pluginupdate-helper', targetVersion: '1.1.0' }), /不会通过自身/)
     assert.equal((await h.service.dismissNotice()).ok, true)
     assert.equal((await h.service.snapshot()).notice.visible, false)
 
@@ -351,7 +351,7 @@ test('build approval retries pass only new names each round and skipping never c
 test('batch disable/enable and remove use native APIs, skip no-ops, and reject protected items', async () => {
   const manager = new FakeManager([
     bundle('a'), bundle('b', { enabled: false }), bundle('c', { readOnlyReason: 'DSH managed', removable: false }),
-    bundle('dsh-plugins-updater', { update: 'link', removable: false }),
+    bundle('dsh-pluginupdate-helper', { update: 'link', removable: false }),
   ])
   const h = await createHarness(PluginsUpdater, { manager })
   try {
@@ -366,17 +366,17 @@ test('batch disable/enable and remove use native APIs, skip no-ops, and reject p
     assert.equal(snap.rows.find((row) => row.name === 'a').enabled, false)
     assert.equal(snap.rows.find((row) => row.name === 'b').enabled, false)
     assert.equal(snap.rows.find((row) => row.name === 'c').toggleable, false)
-    assert.equal(snap.rows.find((row) => row.name === 'dsh-plugins-updater').toggleable, false)
+    assert.equal(snap.rows.find((row) => row.name === 'dsh-pluginupdate-helper').toggleable, false)
 
     await h.service.setEnabled({ names: ['a'], enabled: true })
     await waitFor(() => h.service.pusnapshot().job.kind === 'enable' && h.service.pusnapshot().job.status !== 'running', 'enable')
     assert.equal(h.service.pusnapshot().rows.find((row) => row.name === 'a').enabled, true)
     await assert.rejects(() => h.service.setEnabled({ names: ['c'], enabled: false }), /不可关闭/)
-    await assert.rejects(() => h.service.setEnabled({ names: ['dsh-plugins-updater'], enabled: false }), /不可关闭/)
+    await assert.rejects(() => h.service.setEnabled({ names: ['dsh-pluginupdate-helper'], enabled: false }), /不可关闭/)
     await assert.rejects(() => h.service.setEnabled({ names: ['a'], enabled: 'no' }), /enabled 布尔值/)
     await assert.rejects(() => h.service.setEnabled({ names: [], enabled: true }), /至少一个/)
     await assert.rejects(() => h.service.removeBundle({ names: ['c'] }), /不可删除/)
-    await assert.rejects(() => h.service.removeBundle({ names: ['dsh-plugins-updater'] }), /不可删除/)
+    await assert.rejects(() => h.service.removeBundle({ names: ['dsh-pluginupdate-helper'] }), /不可删除/)
 
     const beforeBatch = callsOf(manager, 'setBundleEnabled').length
     const noop = await h.service.setEnabled({ names: ['a'], enabled: true })

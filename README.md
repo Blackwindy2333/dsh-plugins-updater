@@ -1,10 +1,10 @@
-# dsh-plugins-updater
+# dsh-pluginupdate-helper
 
 **English** | [简体中文](./README.zh-CN.md)
 
 DeepSeek Harness bundle version and update center.
 
-`dsh-plugins-updater` adds a **Versions & Updates** tab to the DSH **Plugins** page. It lists installed bundles and DSH-shipped official bundles, marks available updates, checks for updates at every DSH startup, and lets you update, install, remove, enable, and disable bundles through the native DSH plugin manager.
+`dsh-pluginupdate-helper` adds a **Versions & Updates** tab to the DSH **Plugins** page. It lists installed bundles and DSH-shipped official bundles, marks available updates, checks for updates at every DSH startup, and lets you update, install, remove, enable, and disable bundles through the native DSH plugin manager.
 
 ## Table of Contents
 
@@ -37,7 +37,7 @@ DSH's plugin manager installs and activates bundles but does not provide a unifi
 - read-only Git commit detection for Git-sourced bundles that pin a full commit; and
 - a built-in filter for bundles shipped with DSH, which are managed separately from registry packages.
 
-The updater never updates itself automatically. When a newer version of `dsh-plugins-updater` is found, the UI only offers a manual path through the native plugin details page.
+The updater never updates itself automatically. When a newer version of `dsh-pluginupdate-helper` is found, the UI only offers a manual path through the native plugin details page.
 
 ## Installation
 
@@ -53,8 +53,8 @@ The updater never updates itself automatically. When a newer version of `dsh-plu
 2. Select **Add plugin**.
 3. Provide a source:
    - **Local checkout:** enter the absolute path of this repository, or run `npm pack` in the repository and select the generated `.tgz`.
-   - **Registry:** if the package is published to a registry configured for DSH, enter `dsh-plugins-updater`.
-4. Select **Install**, then **Enable now** when prompted. If it is not enabled automatically, enable `dsh-plugins-updater` from **Plugins → Installed**.
+   - **Registry:** if the package is published to a registry configured for DSH, enter `dsh-pluginupdate-helper`.
+4. Select **Install**, then **Enable now** when prompted. If it is not enabled automatically, enable `dsh-pluginupdate-helper` from **Plugins → Installed**.
 5. Open **Plugins → Versions & Updates**. The startup check runs on the next DSH start; in the current session, use **Check for updates** in the tab.
 
 As a CLI alternative, pass the same package source to `dsh plugin add`:
@@ -84,7 +84,7 @@ The controls inside the updater tab are currently labelled in Chinese. Captions 
 - **Filters and search**: use **All** (`全部`), **Updates** (`可更新`), **Enabled** (`已启用`), or **Disabled** (`已关闭`), or search by bundle name and description. **Show DSH-shipped (N)** (`显示 DSH 自带 (N)`) controls whether bundles shipped with DSH are included (shown by default). Unchecking it also removes hidden bundles from the current selection.
 - **List**: columns show the bundle, current version, latest/target version, check status, details, and available actions. A bundle name or **Details** (`详情`) opens the native plugin detail page.
 - **Scope**: the list includes profile-installed bundles and DSH-shipped official bundles. Shipped bundles carry a `DSH` badge and, when enabled, a **Built-in** (`内置`) status; they are not checked against the registry and have no automatic update path. They can still be enabled or disabled through the native manager when allowed.
-- **This plugin**: `dsh-plugins-updater` carries the **This plugin** (`本插件`) badge. A new version is shown as **Manual update** (`手动更新`) and only opens the native detail page; it is never included in automatic updates.
+- **This plugin**: `dsh-pluginupdate-helper` carries the **This plugin** (`本插件`) badge. A new version is shown as **Manual update** (`手动更新`) and only opens the native detail page; it is never included in automatic updates.
 - **Row actions**: registry-updatable bundles show **Update** (`更新`) with the exact target version. Git-detected updates show **Go to details** (`去详情`). Other actions are **Enable** (`启用`), **Disable** (`关闭`), and **Delete** (`删除`). Items that DSH does not allow the updater to change appear as **DSH managed** (`DSH 托管`).
 
 ### Startup reminder
@@ -167,7 +167,7 @@ The runtime is plain JavaScript: Node.js ESM for the host and shared modules, an
 
 | Symptom | What to check |
 | --- | --- |
-| The **Versions & Updates** tab is missing | Confirm that `dsh-plugins-updater` is installed and enabled in **Plugins → Installed**, that the DSH version is supported, and then reload or restart DSH. |
+| The **Versions & Updates** tab is missing | Confirm that `dsh-pluginupdate-helper` is installed and enabled in **Plugins → Installed**, that the DSH version is supported, and then reload or restart DSH. |
 | No startup update reminder appears | The startup check only shows a reminder when an update is available. Run **Check for updates** to check on demand. Git detection is off by default. |
 | A shipped, Git, or self bundle has no **Update** button | Shipped bundles are built-in and not updated from the registry; this plugin never updates itself automatically; Git checks are read-only. Use the native details page for manual updates where offered. |
 | Git updates are not detected | Enable the optional Git check or run **Check Git updates**. Only HTTPS/SSH sources pinned to a full commit are recognized; configure a Git proxy if the HTTP(S) remote requires one. |

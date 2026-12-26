@@ -1,12 +1,12 @@
 {
-  "name": "dsh-plugins-updater",
+  "name": "dsh-pluginupdate-helper",
   "version": "0.1.0",
   "description": "DeepSeek Harness 组合包版本中心：稳定版/测试版更新通道、启动更新提醒、实时批量更新与本机插件管理。",
   "type": "module",
   "main": "lib/index.js",
   "icon": "icon.svg",
   "license": "GPL-3.0-only",
-  "author": "dsh-plugins-updater contributors",
+  "author": "dsh-pluginupdate-helper contributors",
   "keywords": [
     "deepseek-harness",
     "dsh",
